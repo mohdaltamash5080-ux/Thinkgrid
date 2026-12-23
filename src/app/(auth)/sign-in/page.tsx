@@ -13,7 +13,8 @@ const problems: Record<string, string> = {
 };
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
-  const { problem } = await searchParams;
+  const { problem, next: asked } = await searchParams;
+  const next = typeof asked === "string" ? asked : undefined;
   const message = typeof problem === "string" ? problems[problem] : undefined;
 
   return (
@@ -22,7 +23,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       intro={
         <>
           New here?{" "}
-          <Link href="/sign-up" className={linkStyle}>
+          <Link href={next ? `/sign-up?next=${encodeURIComponent(next)}` : "/sign-up"} className={linkStyle}>
             Create an account
           </Link>
         </>
@@ -34,7 +35,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
         </p>
       )}
       <GoogleButton />
-      <AuthForm action={signIn} fields={["email", "password"]} submit="Sign in" pending="Signing in">
+      <AuthForm action={signIn} fields={["email", "password"]} submit="Sign in" pending="Signing in" next={next}>
         <Link href="/forgot-password" className={`${linkStyle} inline-block text-[0.9375rem]`}>
           Forgot your password?
         </Link>

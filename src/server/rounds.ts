@@ -110,16 +110,31 @@ async function awardAchievements(userId: string): Promise<{ unlocked: string[]; 
   return awarded.data as { unlocked: string[]; xp: number };
 }
 
-export async function finishRound(userId: string, roundId: string, rawMoves: unknown): Promise<RoundResult> {
+interface FinishOptions {
+  /** How long loading and sending may take before the player's own clock is doubted. */
+  overheadMs?: number;
+  /** The moves were already checked against the clock, one at a time. */
+  trusted?: boolean;
+}
+
+export async function finishRound(
+  userId: string,
+  roundId: string,
+  rawMoves: unknown,
+  { overheadMs, trusted = false }: FinishOptions = {},
+): Promise<RoundResult> {
   const db = createAdminClient();
   const { data: round, error } = await db
     .from("game_sessions")
-    .select("game_id, difficulty, seed, engine_version, status, started_at, content")
+    .select("game_id, difficulty, seed, engine_version, status, started_at, content, mode")
     .eq("id", roundId)
     .eq("user_id", userId)
     .maybeSingle();
   if (error) throw new Error(`Could not read the round: ${error.message}`);
   if (!round || round.status !== "active") throw closed();
+
+  // A match has its own way in, which also holds players to the answers they locked in.
+  if (round.mode === "match" && overheadMs === undefined) throw closed();
 
   const gameId = round.game_id as GameId;
   const engine = engines[gameId];
@@ -132,13 +147,13 @@ export async function finishRound(userId: string, roundId: string, rawMoves: unk
   const elapsedMs = Date.now() - Date.parse(round.started_at);
   let grade: Grade;
   try {
-    const timed = correctDuration(moves.data, elapsedMs, engine.maxDurationMs(round.difficulty));
+    const timed = correctDuration(moves.data, elapsedMs, engine.maxDurationMs(round.difficulty), overheadMs);
     grade = engine.grade(dealRound(gameId, round.seed, round.difficulty, round.content), timed);
   } catch (cause) {
     if (cause instanceof InvalidMoves) throw new RoundError("bad_request", "Those moves don't fit this round.");
     throw cause;
   }
-  if (!isPlausible(grade, elapsedMs)) {
+  if (!trusted && !isPlausible(grade, elapsedMs)) {
     await db.rpc("reject_round", { p_user: userId, p_session: roundId });
     throw new RoundError("implausible", "This round finished faster than it can be played, so it wasn't saved.");
   }

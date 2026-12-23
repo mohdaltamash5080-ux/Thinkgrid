@@ -26,7 +26,7 @@ export interface RoundResult {
 }
 
 export type RoundErrorCode = "signed_out" | "too_many" | "bad_request" | "closed" | "already_played" | "implausible" | "unavailable"
-  | "no_explanation";
+  | "no_explanation" | "room_missing" | "room_full" | "not_host" | "not_enough" | "not_ready";
 
 export interface RoundErrorBody {
   error: { code: RoundErrorCode; message: string };

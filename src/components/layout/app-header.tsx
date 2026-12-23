@@ -8,8 +8,8 @@ import { ThemeToggle } from "./theme-toggle";
 
 export function AppHeader({ signedIn }: { signedIn: boolean }) {
   return (
-    <header className="border-b">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
+    <header data-chrome className="border-b pt-[env(safe-area-inset-top)]">
+      <div className="safe-x mx-auto max-w-6xl">
         <div className="flex h-16 items-center justify-between gap-6">
           <div className="flex items-center gap-8">
             <Link href={signedIn ? "/dashboard" : "/"} aria-label={signedIn ? "ThinkGrid dashboard" : "ThinkGrid home"}>
@@ -20,7 +20,8 @@ export function AppHeader({ signedIn }: { signedIn: boolean }) {
           <div className="flex items-center gap-1 sm:gap-2">
             <ThemeToggle />
             {signedIn ? (
-              <form action={signOut}>
+              // On phones this lives in Settings, away from stray thumbs.
+              <form action={signOut} className="max-md:hidden">
                 <Button type="submit" variant="outline" className="px-4">
                   Sign out
                 </Button>
@@ -34,7 +35,6 @@ export function AppHeader({ signedIn }: { signedIn: boolean }) {
             )}
           </div>
         </div>
-        <AppNav signedIn={signedIn} className="md:hidden" />
       </div>
     </header>
   );

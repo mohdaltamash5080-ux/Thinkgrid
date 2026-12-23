@@ -7,7 +7,7 @@ import { useStopwatch, useTimeLimit } from "./hooks";
 import { Hud } from "./hud";
 import type { PlayProps } from "./types";
 
-export default function MentalMathsPlay({ puzzle, onFinish }: PlayProps<MathsRound, MathsMoves>) {
+export default function MentalMathsPlay({ puzzle, onFinish, onProgress }: PlayProps<MathsRound, MathsMoves>) {
   const { questions } = puzzle;
   const [index, setIndex] = useState(0);
   const [typed, setTyped] = useState("");
@@ -31,7 +31,10 @@ export default function MentalMathsPlay({ puzzle, onFinish }: PlayProps<MathsRou
     setFeedback(given === answer ? `Correct: ${solved}` : `${given === null ? "Skipped" : "Not quite"}: ${solved}`);
     setTyped("");
     if (answers.current.length === questions.length) finish(Math.min(MATHS_LIMIT_MS, elapsed()));
-    else setIndex(answers.current.length);
+    else {
+      setIndex(answers.current.length);
+      onProgress?.({ answers: [...answers.current] });
+    }
   };
 
   return (

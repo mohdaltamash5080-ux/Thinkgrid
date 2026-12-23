@@ -11,7 +11,7 @@ export const isPlausible = (grade: { durationMs: number; minimumMs: number }, el
  * The browser reports how long a round took. If far more time has passed on the
  * server, the report is raised, so claiming a quick round does not earn a speed bonus.
  */
-export function correctDuration(moves: unknown, elapsedMs: number, maxMs: number): unknown {
+export function correctDuration(moves: unknown, elapsedMs: number, maxMs: number, overheadMs = OVERHEAD_MS): unknown {
   if (typeof moves !== "object" || moves === null || !("ms" in moves) || typeof moves.ms !== "number") return moves;
-  return { ...moves, ms: Math.min(Math.max(moves.ms, elapsedMs - OVERHEAD_MS), Math.max(moves.ms, maxMs)) };
+  return { ...moves, ms: Math.min(Math.max(moves.ms, elapsedMs - overheadMs), Math.max(moves.ms, maxMs)) };
 }

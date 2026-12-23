@@ -19,7 +19,7 @@ export interface Round {
   explain?(question: number): Promise<string>;
 }
 
-async function post<T>(url: string, body: unknown): Promise<T> {
+export async function post<T>(url: string, body: unknown): Promise<T> {
   let response: Response;
   try {
     response = await fetch(url, {

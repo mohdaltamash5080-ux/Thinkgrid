@@ -24,6 +24,13 @@ export async function signIn(page: Page, email: string, password = PASSWORD) {
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
+/** In the header on wide screens, and in Settings on phones. */
+export async function signOut(page: Page) {
+  if (await page.getByRole("navigation", { name: "Tabs" }).isVisible()) await page.goto("/settings");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL("/");
+}
+
 /** A different address for each test, so rate limits never overlap. */
 export function randomIp() {
   const part = () => Math.floor(Math.random() * 254) + 1;

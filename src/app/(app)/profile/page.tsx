@@ -40,9 +40,14 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
         </div>
         <LevelBar level={data.level} xp={data.xp} />
       </div>
-      <Button variant="outline" asChild className="mt-6">
-        <Link href="/settings">Edit profile and settings</Link>
-      </Button>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Button variant="outline" asChild>
+          <Link href="/settings">Edit profile and settings</Link>
+        </Button>
+        <Button variant="outline" asChild>
+          <Link href="/analytics">See your analytics</Link>
+        </Button>
+      </div>
 
       <section aria-labelledby="stats-title" className="mt-12">
         <h2 id="stats-title" className="text-xl font-semibold">

@@ -29,20 +29,23 @@ interface ChallengeReadyProps {
 export function ChallengeReady({ game, challenge, signedIn, busy, error, onStart }: ChallengeReadyProps) {
   const { title, level, xp, ends, attempt } = challenge;
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:gap-20">
+    <div className="grid grid-cols-1 gap-x-20 gap-y-8 lg:grid-cols-[1fr_22rem] lg:grid-rows-[auto_1fr]">
       <div>
-        <GameSpecimen id={game.id} />
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight">{title}</h1>
+        <GameSpecimen id={game.id} className="max-lg:hidden" />
+        <h1 className="text-3xl font-semibold tracking-tight lg:mt-4">{title}</h1>
         <p className="mt-3 text-lg text-muted-foreground">
           {game.name}, level {level}. Ends {ends}.
         </p>
-        <ul className="mt-8 max-w-[60ch] list-disc space-y-2 pl-5 leading-relaxed marker:text-signal">
+      </div>
+      <div className="max-lg:order-last">
+        <h2 className="mb-3 text-lg font-semibold">How to play</h2>
+        <ul className="max-w-[60ch] list-disc space-y-2 pl-5 leading-relaxed marker:text-signal">
           {game.howTo.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
       </div>
-      <div className="self-start rounded-xl border bg-surface p-6">
+      <div className="self-start rounded-xl border bg-surface p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-6">
         {attempt === undefined ? (
           <>
             <h2 className="text-lg font-semibold">One try each</h2>

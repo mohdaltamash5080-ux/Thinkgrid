@@ -1,31 +1,28 @@
-const features = [
-  {
-    name: "Live matches",
-    detail: "Share a room code, get the same challenge at the same moment, and watch both scores move.",
-  },
-] as const;
+import Link from "next/link";
+import { InstallApp } from "@/components/pwa/install-app";
+import { Button } from "@/components/ui/button";
+import { features } from "@/config/site";
 
 export function FeaturesSection() {
   return (
-    <section id="next" aria-labelledby="next-title" className="border-t">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 md:py-24 lg:grid-cols-[1fr_32rem] lg:gap-20">
-        <div>
-          <h2 id="next-title" className="text-3xl font-semibold tracking-tight">
-            What&apos;s next
-          </h2>
-          <p className="mt-3 max-w-[44ch] text-muted-foreground">
-            This is being built now. It isn&apos;t switched on yet.
-          </p>
-        </div>
-        <ol className="divide-y border-y">
-          {features.map((feature) => (
-            <li key={feature.name} className="py-6">
-              <h3 className="text-lg font-semibold">{feature.name}</h3>
-              <p className="mt-1.5 max-w-[60ch] leading-relaxed text-muted-foreground">{feature.detail}</p>
-            </li>
-          ))}
-        </ol>
+    <div className="border-t">
+      <div className="mx-auto grid max-w-6xl gap-14 px-5 py-16 sm:px-8 md:grid-cols-2 md:gap-20 md:py-24">
+        {features.accounts && (
+          <section aria-labelledby="live-title">
+            <h2 id="live-title" className="text-xl font-semibold">
+              Play someone live
+            </h2>
+            <p className="mt-2 max-w-[56ch] leading-relaxed text-muted-foreground">
+              Open a room, share its code, and get the same puzzle at the same moment. Both scores move as you play, and the
+              server decides who won.
+            </p>
+            <Button asChild variant="outline" className="mt-5">
+              <Link href="/live">Go to live matches</Link>
+            </Button>
+          </section>
+        )}
+        <InstallApp />
       </div>
-    </section>
+    </div>
   );
 }

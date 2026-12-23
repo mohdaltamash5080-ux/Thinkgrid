@@ -10,14 +10,17 @@ import type { PlayProps } from "./types";
 
 type BoardMoves = MatrixMoves["boards"][number];
 
-export default function MemoryMatrixPlay({ puzzle, onFinish }: PlayProps<MatrixRound, MatrixMoves>) {
+export default function MemoryMatrixPlay({ puzzle, onFinish, onProgress }: PlayProps<MatrixRound, MatrixMoves>) {
   const [index, setIndex] = useState(0);
   const done = useRef<BoardMoves[]>([]);
 
   const next = (moves: BoardMoves) => {
     done.current.push(moves);
     if (done.current.length === puzzle.boards.length) onFinish({ boards: done.current });
-    else setIndex(done.current.length);
+    else {
+      setIndex(done.current.length);
+      onProgress?.({ boards: [...done.current] });
+    }
   };
 
   return <Board key={index} board={puzzle.boards[index]!} progress={`Board ${index + 1} of ${puzzle.boards.length}`} onDone={next} />;
@@ -61,7 +64,7 @@ function Board({ board, progress, onDone }: { board: MatrixBoard; progress: stri
     : `${left} ${left === 1 ? "tile" : "tiles"} to find, ${MAX_MISTAKES - missed.length} ${MAX_MISTAKES - missed.length === 1 ? "mistake" : "mistakes"} left`;
 
   return (
-    <div className="mx-auto max-w-[27rem]">
+    <div className="board mx-auto max-w-[27rem] [--around:13rem]">
       <Hud progress={progress} leftMs={phase === "recall" ? leftMs : limitMs} limitMs={limitMs} />
       <MatrixGrid size={config.size} phase={phase} canPress={phase === "recall"} onPress={press} look={(tile) => tileLook(state, tile)} />
       <p role="status" className="mt-4 text-center font-medium">

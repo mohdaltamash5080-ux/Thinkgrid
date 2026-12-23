@@ -16,7 +16,7 @@ const words: Record<Exclude<Outcome, "good">, string> = {
   held: "Well held. That was a decoy.",
 };
 
-export default function ReactionSpeedPlay({ puzzle, onFinish }: PlayProps<ReactionRound, ReactionMoves>) {
+export default function ReactionSpeedPlay({ puzzle, onFinish, onProgress }: PlayProps<ReactionRound, ReactionMoves>) {
   const { trials } = puzzle;
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("waiting");
@@ -36,6 +36,7 @@ export default function ReactionSpeedPlay({ puzzle, onFinish }: PlayProps<Reacti
   const miss = useEffectEvent(() => record(null));
   const next = useEffectEvent(() => {
     if (responses.current.length === trials.length) return onFinish({ responses: responses.current });
+    onProgress?.({ responses: [...responses.current] });
     setIndex(responses.current.length);
     setMessage("Wait for it");
     setPhase("waiting");
@@ -71,7 +72,7 @@ export default function ReactionSpeedPlay({ puzzle, onFinish }: PlayProps<Reacti
   });
 
   return (
-    <div className="mx-auto max-w-sm">
+    <div className="board mx-auto max-w-sm [--around:14rem]">
       <Hud progress={`Try ${index + 1} of ${trials.length}`} />
       <button
         type="button"

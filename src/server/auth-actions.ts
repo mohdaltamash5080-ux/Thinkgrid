@@ -4,6 +4,7 @@ import type { AuthError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import type { z } from "zod";
 import { features, site } from "@/config/site";
+import { safePath } from "@/lib/safe-path";
 import { forgotSchema, type FormState, resetSchema, signInSchema, signUpSchema } from "@/lib/auth-forms";
 import { allow, clientIp } from "./rate-limit";
 import { getUserId } from "./session";
@@ -81,7 +82,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
     return error ? { error: explain(error) } : {};
   });
   // Outside guarded(): redirect works by throwing, and must not be caught.
-  return state.error ? state : redirect("/dashboard");
+  return state.error ? state : redirect(safePath(form.get("next")));
 }
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
@@ -95,7 +96,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     const { data, error } = await (await createUserClient()).auth.signUp({
       email,
       password,
-      options: { data: { display_name: displayName }, emailRedirectTo: callback("/dashboard") },
+      options: { data: { display_name: displayName }, emailRedirectTo: callback(safePath(form.get("next"))) },
     });
     if (error) return { error: explain(error) };
     signedIn = Boolean(data.session);
@@ -103,7 +104,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     return { done: `Open the link we sent to ${email} to finish creating your account.` };
   });
   // There is already a session when the project has email confirmation turned off.
-  return signedIn ? redirect("/dashboard") : state;
+  return signedIn ? redirect(safePath(form.get("next"))) : state;
 }
 
 export async function signInWithGoogle(): Promise<void> {

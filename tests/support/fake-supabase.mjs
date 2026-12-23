@@ -13,6 +13,7 @@ import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { answerAsGemini } from "./fake-gemini.mjs";
+import { broadcast, openSocket, setRealtime } from "./fake-realtime.mjs";
 import { SUPABASE_STUB } from "./supabase-stub.mjs";
 
 const PORT = Number(process.env.FAKE_SUPABASE_PORT ?? 54399);
@@ -32,6 +33,7 @@ const users = new Map(); // email -> user
 const links = new Map(); // emailed token -> { user, type, challenge }
 const codes = new Map(); // one-time code -> { user, challenge }
 const sessions = new Map(); // refresh token -> { user, id }
+const renewed = new Map(); // used refresh token -> { reply, at }
 const mail = []; // everything that would have been sent
 const TOKEN_SECONDS = 3600;
 let down = false;
@@ -154,10 +156,15 @@ const auth = {
         return issueSession(found.user);
       }
       default: {
+        // Two requests may renew at the same moment. Supabase allows for that for ten seconds, by default.
+        const again = renewed.get(body.refresh_token);
+        if (again && Date.now() - again.at < 10_000 && sessions.has(again.reply.refresh_token)) return again.reply;
         const found = sessions.get(body.refresh_token);
         if (!found) throw new HttpError(400, "refresh_token_not_found", "Invalid Refresh Token: Refresh Token Not Found");
         sessions.delete(body.refresh_token);
-        return issueSession(found.user, found.id);
+        const reply = issueSession(found.user, found.id);
+        renewed.set(body.refresh_token, { reply, at: Date.now() });
+        return reply;
       }
     }
   },
@@ -290,6 +297,7 @@ const controls = {
   "GET /mail": ({ query }) => mail.filter((m) => m.to === query.get("to")),
   "POST /config": ({ body }) => {
     down = Boolean(body.down);
+    setRealtime(body.realtime ?? true);
     geminiMode = body.gemini ?? "good";
     return null;
   },
@@ -301,7 +309,7 @@ const controls = {
   "POST /sql": async ({ body }) => (await db.query(body.sql, body.params ?? [])).rows,
 };
 
-createServer(async (request, response) => {
+const server = createServer(async (request, response) => {
   const url = new URL(request.url, SELF);
   const reply = (status, value, headers = {}) => {
     response.writeHead(status, { "Content-Type": "application/json", ...headers });
@@ -318,6 +326,12 @@ createServer(async (request, response) => {
     if (control !== null) return reply(200, await controls[`${request.method} ${control}`](context));
     if (url.pathname === "/v1beta/interactions") return reply(...answerAsGemini(geminiMode, request, context.body));
     if (down) return reply(503, { message: "unavailable" });
+
+    if (url.pathname === "/realtime/v1/api/broadcast") {
+      if (request.headers.apikey !== SECRET_KEY) throw new HttpError(401, "unauthorized", "Unauthorized");
+      broadcast(context.body.messages);
+      return reply(202, {});
+    }
 
     const restPath = within("/rest/v1");
     if (restPath !== null) {
@@ -352,4 +366,6 @@ createServer(async (request, response) => {
       ? reply(status, { code: status, error_code: error.code, msg: error.message })
       : reply(status, { code: error.code ?? "XX000", message: error.message, details: null, hint: null });
   }
-}).listen(PORT, "127.0.0.1", () => console.log(`Stand-in Supabase on ${SELF}`));
+});
+server.on("upgrade", openSocket);
+server.listen(PORT, "127.0.0.1", () => console.log(`Stand-in Supabase on ${SELF}`));

@@ -8,12 +8,12 @@ import { GameSpecimen } from "@/components/games/game-specimen";
 import { Button } from "@/components/ui/button";
 import { type GameInfo, playPath } from "@/config/games";
 import { features } from "@/config/site";
-import { MAX_DIFFICULTY } from "@/games/core/engine";
 import { type FormRound, suggestLevel, type Suggestion } from "@/lib/adaptive";
 import { achievements } from "@/lib/achievements";
 import { formatClock, formatNumber, formatPercent } from "@/lib/format";
 import type { RoundResult } from "@/lib/round-api";
 import { gameScreens } from "./game-screens";
+import { LevelPicker } from "./level-picker";
 import { Review } from "./review";
 import { beginChallenge, beginRound, type Round, RoundRequestError } from "./round-client";
 
@@ -36,11 +36,13 @@ interface GameShellProps {
   canAskGemini?: boolean;
   /** Set when this is the one try at a challenge, not practice. */
   challenge?: ChallengeView;
+  /** Played from the copy kept on the device, where links lead nowhere. */
+  offline?: boolean;
   /** Shown under the start and result screens. */
   children?: ReactNode;
 }
 
-export function GameShell({ game, signedIn, best: savedBest, form: savedForm, canAskGemini = false, challenge, children }: GameShellProps) {
+export function GameShell({ game, signedIn, best: savedBest, form: savedForm, canAskGemini = false, challenge, offline = false, children }: GameShellProps) {
   const router = useRouter();
   const [stage, setStage] = useState<Stage>({ name: "ready" });
   // Guests build this up as they play. Nothing is stored for them.
@@ -53,10 +55,9 @@ export function GameShell({ game, signedIn, best: savedBest, form: savedForm, ca
 
   // Move focus with the screen, so keyboard and screen reader users are not left on a button that has gone.
   useEffect(() => {
-    if (stage.name === "result" || stage.name === "unsaved") {
-      top.current?.focus();
-      window.scrollTo({ top: 0 });
-    }
+    if (stage.name === "result" || stage.name === "unsaved") top.current?.focus();
+    // The round starts wherever the page was scrolled to, which on a phone is far down.
+    if (stage.name !== "ready" && stage.name !== "starting") window.scrollTo({ top: 0, behavior: "instant" });
   }, [stage.name]);
 
   const start = async (at: number) => {
@@ -129,15 +130,15 @@ export function GameShell({ game, signedIn, best: savedBest, form: savedForm, ca
 
     case "playing":
       return (
-        <>
+        <div data-playing>
           <h1 className="sr-only">{game.name}</h1>
           <Screen puzzle={stage.round.puzzle} onFinish={(moves) => void finish(stage.round, moves)} />
-          <div className="mt-12 text-center">
+          <div className="mt-3 text-center md:mt-12">
             <Button variant="ghost" onClick={quit}>
               {challenge ? "Give up this try" : "Quit without scoring"}
             </Button>
           </div>
-        </>
+        </div>
       );
 
     case "saving":
@@ -166,7 +167,7 @@ export function GameShell({ game, signedIn, best: savedBest, form: savedForm, ca
     case "result":
       return (
         <div ref={top} tabIndex={-1} className="outline-none">
-          <Result game={game} level={level} result={stage.result} signedIn={signedIn} challenge={challenge} suggestion={suggestion} onPlay={start} onChangeLevel={() => {
+          <Result game={game} level={level} result={stage.result} signedIn={signedIn} challenge={challenge} offline={offline} suggestion={suggestion} onPlay={start} onChangeLevel={() => {
             setLevel(suggestion.level);
             setStage({ name: "ready" });
           }} />
@@ -190,47 +191,37 @@ interface ReadyProps {
 
 function Ready({ game, best, level, suggestion, busy, error, onLevel, onStart }: ReadyProps) {
   return (
-    <div className="grid gap-10 lg:grid-cols-[1fr_22rem] lg:gap-20">
+    // On phones the level and Start come before the instructions, so nobody scrolls to play.
+    <div className="grid grid-cols-1 gap-x-20 gap-y-8 lg:grid-cols-[1fr_22rem] lg:grid-rows-[auto_1fr] lg:gap-y-10">
       <div>
-        <GameSpecimen id={game.id} />
-        <h1 className="mt-4 text-3xl font-semibold tracking-tight">{game.name}</h1>
-        <p className="mt-3 max-w-[56ch] text-lg leading-relaxed text-muted-foreground">{game.description}</p>
-        <h2 className="mt-10 text-lg font-semibold">How to play</h2>
+        <GameSpecimen id={game.id} className="max-lg:hidden" />
+        <h1 className="text-3xl font-semibold tracking-tight lg:mt-4">{game.name}</h1>
+        <p className="mt-2 max-w-[56ch] leading-relaxed text-muted-foreground lg:mt-3 lg:text-lg">{game.description}</p>
+      </div>
+      <div className="max-lg:order-last">
+        <h2 className="text-lg font-semibold">How to play</h2>
         <ul className="mt-3 max-w-[60ch] list-disc space-y-2 pl-5 leading-relaxed marker:text-signal">
           {game.howTo.map((line) => (
             <li key={line}>{line}</li>
           ))}
         </ul>
       </div>
-      <div className="self-start rounded-xl border bg-surface p-6">
-        <fieldset>
-          <legend className="text-lg font-semibold">Level</legend>
-          <div className="mt-4 grid grid-cols-4 gap-2">
-            {Array.from({ length: MAX_DIFFICULTY }, (_, i) => i + 1).map((n) => (
-              <label
-                key={n}
-                className="flex aspect-square cursor-pointer items-center justify-center rounded-tile bg-tile text-lg font-medium tabular-nums hover:bg-tile-hover has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
-              >
-                <input type="radio" name="level" value={n} checked={n === level} onChange={() => onLevel(n)} className="sr-only" />
-                {n}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <p className="mt-4 text-[0.9375rem] text-muted-foreground">
-          {game.levels} A perfect round here scores {formatNumber(200 + 100 * level)}.
-        </p>
-        <p className="mt-3 text-[0.9375rem]">
-          <span className="font-medium">Suggested: level {suggestion.level}.</span> {suggestion.reason}
-        </p>
+      <div className="self-start rounded-xl border bg-surface p-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-6">
+        <LevelPicker level={level} onLevel={onLevel} />
         {error && (
           <p role="alert" className="mt-4 rounded-control border border-danger p-3 text-[0.9375rem]">
             {error}
           </p>
         )}
-        <Button className="mt-6 w-full" disabled={busy} onClick={onStart}>
+        <Button className="mt-4 w-full" disabled={busy} onClick={onStart}>
           {busy ? "Setting up" : `Start level ${level}`}
         </Button>
+        <p className="mt-5 text-[0.9375rem] text-muted-foreground">
+          {game.levels} A perfect round here scores {formatNumber(200 + 100 * level)}.
+        </p>
+        <p className="mt-3 text-[0.9375rem]">
+          <span className="font-medium">Suggested: level {suggestion.level}.</span> {suggestion.reason}
+        </p>
         <dl className="mt-6 flex justify-between text-[0.9375rem]">
           <div>
             <dt className="text-muted-foreground">Your best</dt>
@@ -255,7 +246,7 @@ function Countdown({ onDone }: { onDone(): void }) {
     return () => clearTimeout(timer);
   }, [left]);
   return (
-    <div className="flex min-h-96 flex-col items-center justify-center">
+    <div data-playing className="flex min-h-96 flex-col items-center justify-center max-md:min-h-[80dvh]">
       <p className="text-muted-foreground">Get ready</p>
       <p aria-live="assertive" className="mt-2 text-6xl font-semibold tabular-nums">
         {left || "Go"}
@@ -270,12 +261,13 @@ interface ResultProps {
   result: RoundResult;
   signedIn: boolean;
   challenge?: ChallengeView;
+  offline: boolean;
   suggestion: Suggestion;
   onPlay(level: number): void;
   onChangeLevel(): void;
 }
 
-function Result({ game, level, result, signedIn, challenge, suggestion, onPlay, onChangeLevel }: ResultProps) {
+function Result({ game, level, result, signedIn, challenge, offline, suggestion, onPlay, onChangeLevel }: ResultProps) {
   const { score, accuracy, durationMs, medianReactionMs, saved } = result;
   const possible = 200 + 100 * level;
   const newBest = saved && score > 0 && score > (saved.previousBest ?? 0);
@@ -341,13 +333,15 @@ function Result({ game, level, result, signedIn, challenge, suggestion, onPlay, 
             <Button variant="outline" onClick={onChangeLevel}>
               Change level
             </Button>
-            <Button variant="ghost" asChild>
-              <Link href="/games">All games</Link>
-            </Button>
+            {!offline && (
+              <Button variant="ghost" asChild>
+                <Link href="/games">All games</Link>
+              </Button>
+            )}
           </div>
         </div>
       )}
-      {!signedIn && features.accounts && (
+      {!signedIn && !offline && features.accounts && (
         <p className="mt-8 max-w-[56ch] text-muted-foreground">
           This score isn&apos;t saved.{" "}
           <Link href="/sign-up" className="font-medium text-foreground underline underline-offset-4 hover:text-primary-text">

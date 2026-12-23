@@ -1,4 +1,5 @@
 import type { GameId } from "@/config/games";
+import type { Lobby, MatchResult, RoomState } from "../live";
 import type { PlayerFacts } from "../achievements";
 import type { PerformanceRow } from "../performance";
 import type { RecentForm } from "../summary";
@@ -84,6 +85,17 @@ export type Database = {
         input_log: unknown;
         created_at: string;
       }>;
+      match_players: ReadOnly<{
+        match_id: string;
+        user_id: string;
+        session_id: string | null;
+        live_score: number;
+        progress: unknown;
+        progress_count: number;
+        result: MatchResult | null;
+        rating_before: number | null;
+        rating_after: number | null;
+      }>;
       ai_puzzles: Stored<{ id: string; game_id: string; level: number; content: unknown; fingerprint: string; model: string }>;
       round_notes: Stored<{ session_id: string; question: number; body: string }>;
       ai_summaries: Stored<{ user_id: string; day: string; range: string; content: unknown }>;
@@ -146,6 +158,35 @@ export type Database = {
       get_my_attempts: { Args: { p_challenges: string[] }; Returns: Record<string, number | null> };
       get_challenge_board: { Args: { p_challenge: string; p_limit?: number }; Returns: RankingRow[] };
       get_leaderboard: { Args: { p_game?: string; p_since?: string; p_limit?: number }; Returns: RankingRow[] };
+      get_ladder: { Args: { p_game?: string; p_limit?: number }; Returns: RankingRow[] };
+      create_room: {
+        Args: { p_user: string; p_code: string; p_game: string; p_level: number; p_public: boolean; p_max: number };
+        Returns: boolean;
+      };
+      join_room: { Args: { p_user: string; p_code: string }; Returns: "joined" | "missing" | "full" };
+      leave_room: { Args: { p_user: string; p_code: string }; Returns: undefined };
+      change_room: { Args: { p_user: string; p_code: string; p_game: string; p_level: number }; Returns: boolean };
+      start_match: {
+        Args: {
+          p_user: string;
+          p_code: string;
+          p_game: string;
+          p_level: number;
+          p_seed: number;
+          p_engine_version: number;
+          p_seconds: number;
+          p_delay: number;
+        };
+        Returns: "started" | "not_host" | "busy" | "alone";
+      };
+      report_progress: {
+        Args: { p_user: string; p_match: string; p_from: number; p_count: number; p_progress: unknown; p_score: number };
+        Returns: boolean;
+      };
+      sync_room: { Args: { p_user: string; p_code: string }; Returns: RoomState | null };
+      invite_player: { Args: { p_user: string; p_code: string; p_username: string }; Returns: undefined };
+      decline_invitation: { Args: { p_user: string; p_code: string }; Returns: undefined };
+      get_lobby: { Args: { p_user: string }; Returns: Lobby };
       get_performance: { Args: { p_unit: string; p_from: string }; Returns: PerformanceRow[] };
       get_personal_bests: { Args: Record<never, never>; Returns: Record<string, number> };
     };

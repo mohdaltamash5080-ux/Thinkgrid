@@ -77,8 +77,8 @@ export default function SudokuPlay({ puzzle, onFinish }: PlayProps<SudokuPuzzle,
   const status = left === 0 ? "The grid is full, but some numbers clash." : `${left} cells left${hints.length ? `, ${hints.length} from hints` : ""}`;
 
   return (
-    <div className="mx-auto grid max-w-[27rem] gap-8 lg:max-w-4xl lg:grid-cols-[1fr_16rem] lg:gap-14">
-      <div>
+    <div className="mx-auto grid max-w-[27rem] gap-4 sm:gap-8 lg:max-w-4xl lg:grid-cols-[1fr_16rem] lg:gap-14">
+      <div className="board mx-auto w-full [--around:19rem] lg:mx-0">
         <Hud progress={<span role="status">{status}</span>} />
         <div ref={cells} role="group" aria-label="Sudoku grid" onKeyDown={onKey} className="grid grid-cols-9 border-2 border-muted-foreground">
           {grid.map((value, cell) => {
@@ -139,7 +139,7 @@ export default function SudokuPlay({ puzzle, onFinish }: PlayProps<SudokuPuzzle,
             );
           })}
         </div>
-        <div className="mt-4 grid grid-cols-3 gap-2 lg:grid-cols-1">
+        <div className="mt-2 grid grid-cols-3 sm:mt-4 gap-2 lg:grid-cols-1">
           <Button variant="outline" aria-pressed={noting} onClick={() => setNoting(!noting)} className="aria-pressed:border-primary aria-pressed:bg-tile">
             <Pencil aria-hidden /> Notes {noting ? "on" : "off"}
           </Button>
@@ -150,7 +150,7 @@ export default function SudokuPlay({ puzzle, onFinish }: PlayProps<SudokuPuzzle,
             <Lightbulb aria-hidden /> Hint
           </Button>
         </div>
-        <Button variant="ghost" onClick={() => finish()} className="mt-2 w-full">
+        <Button variant="ghost" onClick={() => finish()} className="mt-1 w-full">
           Finish early
         </Button>
       </div>

@@ -53,3 +53,25 @@ for (const mode of ["invented", "garbage", "down"]) {
     await expect(page.getByText("Case 1 of 4")).toBeVisible();
   });
 }
+
+test("a match plays through with Realtime switched off", async ({ browser, request }) => {
+  test.slow();
+  await request.post(`${SUPABASE}/test/config`, { data: { realtime: false } });
+  const enter = async (name: string) => {
+    const { email } = await existingPlayer(request, name);
+    const page = await (await browser.newContext()).newPage();
+    await signIn(page, email);
+    await expect(page).toHaveURL("/dashboard");
+    return page;
+  };
+  const asha = await enter("Asha");
+  const ben = await enter("Ben");
+  await asha.goto("/live");
+  await asha.getByRole("button", { name: "Open the room" }).click();
+  const code = await asha.getByTestId("room-code").textContent();
+  await ben.goto(`/live/${code}`);
+  await asha.getByRole("button", { name: "Start the match" }).click({ timeout: 10_000 });
+  for (const page of [asha, ben]) await page.getByRole("button", { name: "Stop here and keep my score" }).click({ timeout: 20_000 });
+  // Neither answered anything.
+  for (const page of [asha, ben]) await expect(page.getByTestId("outcome")).toHaveText("A draw", { timeout: 10_000 });
+});

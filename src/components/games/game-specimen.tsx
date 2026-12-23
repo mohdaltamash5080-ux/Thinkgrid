@@ -23,9 +23,9 @@ const sudokuBox = [5, 3, null, 6, null, null, null, 9, 8];
 const specimens: Record<GameId, ReactNode> = {
   "memory-matrix": (
     <div className="flex w-full items-center gap-5">
-      <Tiles size={4} signal={[1, 6, 8, 11, 13]} className="w-24" />
-      <Tiles size={4} className="w-24" />
-      <Tiles size={4} primary={[1, 6, 8]} className="w-24" />
+      <Tiles size={4} signal={[1, 6, 8, 11, 13]} className="min-w-0 max-w-24 flex-1" />
+      <Tiles size={4} className="min-w-0 max-w-24 flex-1" />
+      <Tiles size={4} primary={[1, 6, 8]} className="min-w-0 max-w-24 flex-1" />
     </div>
   ),
   "pattern-iq": (
@@ -75,9 +75,9 @@ const specimens: Record<GameId, ReactNode> = {
   ),
 };
 
-export function GameSpecimen({ id }: { id: GameId }) {
+export function GameSpecimen({ id, className }: { id: GameId; className?: string }) {
   return (
-    <div aria-hidden className="flex h-28 items-center">
+    <div aria-hidden className={cn("flex h-28 items-center", className)}>
       {specimens[id]}
     </div>
   );

@@ -3,6 +3,8 @@ import "server-only";
 import { z } from "zod";
 import type { GameId } from "@/config/games";
 import { MAX_DIFFICULTY } from "@/games/core/engine";
+import { liveGameIds } from "@/games/partial";
+import { isCode } from "@/lib/live";
 
 const ms = z.number().min(0).max(3_600_000);
 const answers = z.array(z.number().int().min(-1_000_000).max(1_000_000).nullable()).max(40);
@@ -32,3 +34,19 @@ export const startSchema = z.union([practiceSchema, z.object({ challengeId: z.uu
 export const finishSchema = z.object({ moves: z.unknown() });
 export const explainSchema = z.object({ question: z.number().int().min(0).max(40) });
 export const roundIdSchema = z.uuid();
+
+const level = z.number().int().min(1).max(MAX_DIFFICULTY);
+const liveGame = z.enum(liveGameIds);
+export const codeSchema = z.string().refine(isCode);
+export const createRoomSchema = z.object({ gameId: liveGame, level, isPublic: z.boolean(), maxPlayers: z.number().int().min(2).max(4) });
+export const roomActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.enum(["join", "sync", "leave", "start", "decline"]) }),
+  z.object({ action: z.literal("change"), gameId: liveGame, level }),
+  z.object({ action: z.literal("invite"), username: z.string().trim().min(3).max(20) }),
+]);
+export const matchActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("puzzle") }),
+  z.object({ action: z.literal("progress"), code: codeSchema, moves: z.unknown() }),
+  // Without moves, the answers already locked in count.
+  z.object({ action: z.literal("finish"), code: codeSchema, moves: z.unknown().optional() }),
+]);

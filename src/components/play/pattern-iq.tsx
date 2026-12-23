@@ -29,7 +29,7 @@ export function Sequence({ question, filled }: { question: PatternQuestion; fill
   );
 }
 
-export default function PatternIqPlay({ puzzle, onFinish }: PlayProps<PatternRoundPuzzle, AnswerMoves>) {
+export default function PatternIqPlay({ puzzle, onFinish, onProgress }: PlayProps<PatternRoundPuzzle, AnswerMoves>) {
   const { questions } = puzzle;
   return (
     <QuestionRound
@@ -40,6 +40,7 @@ export default function PatternIqPlay({ puzzle, onFinish }: PlayProps<PatternRou
       optionsFor={(i) => questions[i]!.options.map(renderPiece)}
       optionsClassName="grid-cols-4"
       onFinish={onFinish}
+      onProgress={onProgress}
     />
   );
 }

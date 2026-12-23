@@ -7,14 +7,16 @@ import { signUp } from "@/server/auth-actions";
 
 export const metadata: Metadata = { title: "Create an account" };
 
-export default function SignUpPage() {
+export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
+  const { next: asked } = await searchParams;
+  const next = typeof asked === "string" ? asked : undefined;
   return (
     <AuthPage
       title="Create an account"
       intro={
         <>
           Already have one?{" "}
-          <Link href="/sign-in" className={linkStyle}>
+          <Link href={next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"} className={linkStyle}>
             Sign in
           </Link>
         </>
@@ -25,6 +27,7 @@ export default function SignUpPage() {
         action={signUp}
         fields={["displayName", "email", "password"]}
         newPassword
+        next={next}
         submit="Create account"
         pending="Creating account"
       />

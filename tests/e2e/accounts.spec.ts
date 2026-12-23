@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { type APIRequestContext, type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { existingPlayer, PASSWORD, randomIp, signIn, sql, SUPABASE } from "../support/players";
+import { existingPlayer, PASSWORD, randomIp, signIn, signOut, sql, SUPABASE } from "../support/players";
 
 test.use({ extraHTTPHeaders: async ({}, provide) => provide({ "x-forwarded-for": randomIp() }) });
 
@@ -28,8 +28,7 @@ test("sign up, confirm by email, land on the dashboard, sign out", async ({ page
   await expect(page).toHaveURL("/dashboard");
   await greeting(page);
 
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL("/");
+  await signOut(page);
   await page.goto("/dashboard");
   await expect(page).toHaveURL("/sign-in");
 });
@@ -103,8 +102,7 @@ test("password reset works on another device and signs out the old one", async (
   await phone.getByRole("button", { name: "Save password" }).click();
   await expect(phone).toHaveURL("/dashboard");
 
-  await phone.getByRole("button", { name: "Sign out" }).click();
-  await expect(phone).toHaveURL("/");
+  await signOut(phone);
   await signIn(phone, email);
   await expect(phone.getByRole("main").getByRole("alert")).toBeVisible();
   await signIn(phone, email, "a brand new password");

@@ -112,6 +112,14 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  /* No double-tap zoom, and no grey flash over our own pressed styles. */
+  a,
+  button,
+  label,
+  input {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -123,4 +131,40 @@
 /* Stripes, not just another colour, so a decoy does not depend on colour vision. */
 @utility decoy {
   background: repeating-linear-gradient(45deg, var(--amber) 0 8px, var(--background) 8px 16px);
+}
+
+/* Clear of notches and home bars when installed. */
+@utility safe-x {
+  padding-inline: max(1.25rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  @media (width >= 40rem) {
+    padding-inline: max(2rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+}
+
+/* Room for the tab bar on phones. */
+@media (width < 48rem) {
+  body:has([data-tab-bar]) #main {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* A round on a small screen gets all of it: no header, no tabs, no scrolling away by accident. */
+@media (width < 48rem) or (height < 30rem) {
+  body:has([data-playing]) {
+    overscroll-behavior: none;
+    & [data-chrome] {
+      display: none;
+    }
+    & #main {
+      padding-top: max(1rem, env(safe-area-inset-top));
+      padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    }
+  }
+}
+
+/* A square board that never pushes its own buttons off a short screen. */
+@utility board {
+  @media (width < 64rem) {
+    max-width: min(27rem, max(13rem, calc(100dvh - var(--around) - var(--scoreboard, 0rem))));
+  }
 }

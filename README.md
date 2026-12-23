@@ -6,14 +6,18 @@
 
 ## Status
 
-Phases 1 to 5 of 7 are built: all eight games, accounts, rounds that the server checks and saves, challenges,
-achievements, leaderboards, analytics, profiles, adaptive difficulty and optional Gemini features. Multiplayer is not
-built yet.
+Phases 1 to 6 of 7 are built: all eight games, accounts, rounds that the server checks and saves, challenges,
+achievements, leaderboards, analytics, profiles, adaptive difficulty, optional Gemini features and live matches. It also
+installs as an app and plays offline.
 The [checklist](docs/ARCHITECTURE.md#7-checklist) tracks what is left.
 
 | Library | Sudoku |
 | --- | --- |
 | ![Game library](docs/screenshots/library.png) | ![Sudoku with notes and hints](docs/screenshots/sudoku.png) |
+
+| Live match on a phone | Result |
+| --- | --- |
+| ![Live match](docs/screenshots/live-match.png) | ![Match result](docs/screenshots/live-result.png) |
 
 | Analytics (sample data) | Leaderboard (sample data) |
 | --- | --- |
@@ -73,12 +77,29 @@ Without a key, every feature uses the game's own puzzles, explanations and summa
 Gemini features need accounts, because the limits and saved results live in the database.
 [How its output is checked](docs/ARCHITECTURE.md#5-adaptive-difficulty-and-gemini).
 
+## Install it as an app
+
+ThinkGrid is a progressive web app, so there is no app store or APK. Open the live site and use **Get the app** on the
+landing page or in Settings. On iPhones that means Safari, Share, Add to Home Screen. Installed, it opens in its own
+window and keeps all eight games for offline play. Offline rounds are not saved.
+
+`public/sw.js` stores one page and its files. It never stores account pages or API replies.
+
+## Live matches
+
+Open a room, share its code or link, and up to four players get the same puzzle at the same moment. Scores move as people
+play. Public rooms change Elo ratings (everyone starts at 1,200) and private ones are friendly. Seven games can be played
+live. Sudoku is left out because one player could hold up the rest for half an hour.
+
+Supabase Realtime tells browsers when to look again, and works without setup in a new project. If it is off or blocked,
+browsers ask every second or two instead. [How it works](docs/ARCHITECTURE.md#4-multiplayer).
+
 ## Stack
 
 In use: Next.js 16, React 19, TypeScript 6, Tailwind CSS 4, shadcn/ui conventions, Motion (the current name of Framer
-Motion), Supabase Auth and PostgreSQL, Recharts, Zod, Vitest and Playwright.
+Motion), Supabase Auth, PostgreSQL and Realtime, Recharts, Zod, Vitest and Playwright.
 
-Optional: the Gemini API. Added in Phase 6: Supabase Realtime.
+Optional: the Gemini API.
 
 TypeScript and ESLint are one major version behind their latest releases because the Next.js lint configuration does
 not support those yet.
@@ -133,7 +154,7 @@ solutions is how the generator proves there is only one.
 
 ## API
 
-Both endpoints need a signed-in session cookie and a JSON body. Guests never call them.
+These endpoints need a signed-in session cookie and a JSON body. Guests never call them.
 
 **`POST /api/rounds`** starts a round. Send `{ "challengeId": "<uuid>" }` instead to use the one try at a challenge.
 
@@ -167,6 +188,16 @@ Errors look like `{ "error": { "code": "closed", "message": "..." } }`:
 | 429 | `too_many` | More than 60 rounds started in ten minutes |
 | 503 | `no_explanation` | Gemini is off, busy, or its reply failed the checks |
 | 503 | `unavailable` | The database could not be reached. Safe to send again |
+
+**Live matches.** `POST /api/live` opens a room from `{ "gameId", "level", "isPublic", "maxPlayers" }` and returns
+`{ "code" }`. Everything else is an `action`:
+
+| Endpoint | Actions |
+| --- | --- |
+| `POST /api/live/<code>` | `join`, `sync`, `leave`, `start`, `decline`, `change` (`gameId`, `level`), `invite` (`username`) |
+| `POST /api/matches/<id>` | `puzzle`, `progress` (`code`, `moves`), `finish` (`code`, and `moves` unless the answers already sent should stand) |
+
+Room actions reply with the room as that player may see it, and the server's clock.
 
 ## Design
 

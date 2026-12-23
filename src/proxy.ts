@@ -4,7 +4,7 @@ import { supabaseConfig } from "@/lib/supabase/config";
 
 const forGuests = ["/sign-in", "/sign-up", "/forgot-password"];
 /** Works signed in or out. Listed so that a session is renewed here, where it can be saved. */
-const forAnyone = /^\/(games|play|challenges|leaderboard|api)(\/|$)/;
+const forAnyone = /^\/(games|play|challenges|leaderboard|live|api)(\/|$)/;
 
 /**
  * Refreshes an expired session before the page renders, since pages cannot set
@@ -57,6 +57,7 @@ export const config = {
     "/games",
     "/challenges/:path*",
     "/leaderboard",
+    "/live/:path*",
     "/play/:path*",
     "/api/:path*",
     "/reset-password",

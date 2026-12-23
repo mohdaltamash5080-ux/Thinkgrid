@@ -27,7 +27,7 @@ function speak(letter: string) {
   speechSynthesis.speak(words);
 }
 
-export default function DualNBackPlay({ puzzle, onFinish }: PlayProps<NBackRound, NBackMoves>) {
+export default function DualNBackPlay({ puzzle, onFinish, onProgress }: PlayProps<NBackRound, NBackMoves>) {
   const { n, stepMs, positions, letters } = puzzle;
   const [step, setStep] = useState(0);
   const [lit, setLit] = useState(true);
@@ -39,6 +39,8 @@ export default function DualNBackPlay({ puzzle, onFinish }: PlayProps<NBackRound
 
   const advance = useEffectEvent(() => {
     if (step + 1 === positions.length) return onFinish(moves.current);
+    // Only finished steps, because a call can be taken back until its step ends.
+    onProgress?.({ position: moves.current.position.slice(0, step + 1), letter: moves.current.letter.slice(0, step + 1) });
     setStep(step + 1);
     setLit(true);
     setCalled({ position: false, letter: false });
@@ -71,13 +73,13 @@ export default function DualNBackPlay({ puzzle, onFinish }: PlayProps<NBackRound
   return (
     <div className="mx-auto max-w-sm">
       <Hud progress={`Step ${step + 1} of ${positions.length}`} />
-      <p className="mb-5 text-center text-lg font-medium">{step < n ? "Just watch and listen" : `Match with ${n} back?`}</p>
-      <div aria-hidden className="grid grid-cols-3 gap-2" data-step={step}>
+      <p className="mb-4 text-center text-lg font-medium">{step < n ? "Just watch and listen" : `Match with ${n} back?`}</p>
+      <div aria-hidden className="board mx-auto grid w-full grid-cols-3 gap-2 [--around:25rem]" data-step={step}>
         {Array.from({ length: 9 }, (_, tile) => (
           <span key={tile} className={cn("aspect-square rounded-tile", lit && positions[step] === tile ? "bg-signal" : "bg-tile")} />
         ))}
       </div>
-      <p className="mt-4 h-10 text-center text-3xl font-medium">{showLetters && lit ? letter : ""}</p>
+      <p className="mt-3 h-10 text-center text-3xl font-medium">{showLetters && lit ? letter : ""}</p>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {(["position", "letter"] as const).map((stream) => (
           <Button
@@ -93,7 +95,7 @@ export default function DualNBackPlay({ puzzle, onFinish }: PlayProps<NBackRound
           </Button>
         ))}
       </div>
-      <label className="mt-6 flex items-center justify-center gap-2 text-[0.9375rem] text-muted-foreground">
+      <label className="mt-4 flex min-h-11 items-center justify-center gap-2 text-[0.9375rem] text-muted-foreground">
         <input type="checkbox" checked={showLetters} onChange={(event) => setChoice(event.target.checked)} className="size-4 accent-primary" />
         Show the letters
       </label>

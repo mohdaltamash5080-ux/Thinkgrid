@@ -9,7 +9,7 @@ import type { PlayProps } from "./types";
 
 const inkText = ["text-ink-red", "text-ink-green", "text-ink-blue", "text-ink-yellow"] as const;
 
-export default function StroopPlay({ puzzle, onFinish }: PlayProps<StroopRound, StroopMoves>) {
+export default function StroopPlay({ puzzle, onFinish, onProgress }: PlayProps<StroopRound, StroopMoves>) {
   const { trials, limitMs } = puzzle;
   const [index, setIndex] = useState(0);
   const [right, setRight] = useState<boolean | null>(null);
@@ -22,7 +22,10 @@ export default function StroopPlay({ puzzle, onFinish }: PlayProps<StroopRound, 
     times.current.push(Math.min(limitMs, ms));
     setRight(choice === trials[index]!.ink);
     if (answers.current.length === trials.length) onFinish({ answers: answers.current, times: times.current });
-    else setIndex(answers.current.length);
+    else {
+      setIndex(answers.current.length);
+      onProgress?.({ answers: [...answers.current], times: [...times.current] });
+    }
   };
 
   return (
@@ -56,7 +59,7 @@ function Trial({ trial, limitMs, progress, feedback, onAnswer }: TrialProps) {
   return (
     <div className="mx-auto max-w-xl">
       <Hud progress={progress} leftMs={leftMs} limitMs={limitMs} />
-      <p data-ink={trial.ink} className={cn("py-10 text-center text-6xl font-semibold tracking-tight sm:text-7xl", inkText[trial.ink])}>
+      <p data-ink={trial.ink} className={cn("py-8 text-center sm:py-10 text-6xl font-semibold tracking-tight sm:text-7xl", inkText[trial.ink])}>
         {INKS[trial.word]}
       </p>
       <div role="group" aria-label="Ink colour" className="grid grid-cols-2 gap-2 sm:grid-cols-4">

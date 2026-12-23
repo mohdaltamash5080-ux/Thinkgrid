@@ -17,6 +17,11 @@ const statuses: Record<RoundErrorCode, number> = {
   implausible: 422,
   unavailable: 503,
   no_explanation: 503,
+  room_missing: 404,
+  room_full: 409,
+  not_host: 403,
+  not_enough: 409,
+  not_ready: 425,
 };
 
 async function readBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> {
@@ -34,7 +39,7 @@ async function readBody<T extends z.ZodType>(request: Request, schema: T): Promi
   return result.data;
 }
 
-/** The shared shell of both endpoints: who is asking, what they sent, and one shape for errors. */
+/** The shared shell of every endpoint: who is asking, what they sent, and one shape for errors. */
 export async function respond<T extends z.ZodType>(
   request: Request,
   schema: T,
@@ -47,7 +52,7 @@ export async function respond<T extends z.ZodType>(
     return NextResponse.json(await work(userId, await readBody(request, schema)), { headers });
   } catch (error) {
     const known = error instanceof RoundError;
-    if (!known) console.error("Rounds API failed", error instanceof Error ? error.message : error);
+    if (!known) console.error("API request failed", error instanceof Error ? error.message : error);
     const { code, message } = known
       ? error
       : { code: "unavailable" as const, message: "We couldn't reach the server. Try again in a moment." };

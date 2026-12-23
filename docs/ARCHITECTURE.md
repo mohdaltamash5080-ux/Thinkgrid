@@ -1,6 +1,6 @@
 # ThinkGrid architecture
 
-Sections marked *planned* describe later phases. Everything else is in the repository now.
+Everything here is in the repository now, except the unticked items in the checklist.
 
 ## 1. Overview
 
@@ -21,8 +21,7 @@ flowchart LR
   subgraph Supabase
     AUTH[Auth]
     DB[(PostgreSQL and RLS)]
-    RT["Realtime (planned)"]
-    DB --> RT
+    RT[Realtime]
   end
   GEM[Gemini API]
   P --> UI
@@ -30,8 +29,9 @@ flowchart LR
   UI -->|forms| ACC
   ACC -->|sessions| AUTH
   ACC -->|reads as the player, under RLS| DB
-  RT -->|live scores, presence| UI
+  RT -->|look again| UI
   API -->|secret key| DB
+  API -->|something changed| RT
   API -->|server-side key, within a daily budget| GEM
 ```
 
@@ -77,7 +77,7 @@ rounds can be looked into later.
 
 ### Accounts
 
-- All sign-in work happens in server actions. The browser never talks to Supabase directly, so no Supabase code is shipped to it.
+- All sign-in work happens in server actions. The browser never reads data from Supabase directly. Only a match room loads its Realtime client.
 - `src/proxy.ts` renews expired sessions and redirects. It is a convenience, not the lock: each protected page checks
   the token's signature itself through `requireUserId`, and Row Level Security applies to every query after that.
 - The dashboard reads as the player with the publishable key. The secret key is used for one thing so far, counting rate limits.
@@ -105,6 +105,8 @@ src/
     games/             Pieces shared between the landing page and the games
     play/              One screen per game, and the shell around them: levels, countdown, saving, results
     library/           Search and filters
+    live/              Lobby, room, scoreboard and match
+    pwa/               Installing, and offline play
     challenges/        The start screen of a challenge
     charts/            Charts, with a table of the same numbers under each
     rankings/          The table shared by leaderboards and challenges
@@ -115,7 +117,7 @@ src/
     registry.ts        All engines, for the server
     loaders.ts         One engine at a time, for guests
   server/              Server only: sessions, sign-in actions, rounds, rate limits, dashboard queries.
-                       Gemini. Planned: Elo
+                       Gemini, live matches
   lib/ai/              The Gemini request, its prompts, and the checks on its replies
   lib/                 Small shared helpers, form rules, environment checks, database types
   proxy.ts             Session renewal and redirects
@@ -164,11 +166,44 @@ erDiagram
 | Reports are grouped in the database | A year of play reaches the page as a few dozen rows. |
 | Rate limits live in Postgres | One atomic upsert does the job, with no extra service to run or pay for. |
 
-## 4. Multiplayer, in outline (*planned*)
+## 4. Multiplayer
 
-The server creates the match with a start time a few seconds ahead, and each browser counts down to
-  it. Moves go to route handlers; scores go out over private Realtime channels. A heartbeat tracks presence, and a
-  player gone for 30 seconds forfeits. Elo changes are written in the same transaction that ends the match.
+```mermaid
+sequenceDiagram
+  participant A as Asha
+  participant S as Server
+  participant D as Database
+  participant B as Ben
+  A->>S: Start
+  S->>D: One seed, one session each, start time six seconds ahead
+  S-->>B: Realtime: look again
+  Note over A,B: Both count down on the server's clock
+  A->>S: Puzzle
+  B->>S: Puzzle
+  S-->>A: Handed over about a second early at most
+  S-->>B: The same puzzle
+  loop After each answer
+    A->>S: Answers so far
+    S->>D: Lock them in, with the score they are worth
+    S-->>B: Realtime: look again
+  end
+  A->>S: Finished round
+  B->>S: Finished round
+  S->>D: Settle: result and both ratings, in one transaction
+```
+
+- **The database is the truth and Realtime is a doorbell.** Its messages say only "look again", so its channels need no
+  protection. Browsers also ask on their own, every 1.5 seconds in a match, or every 5 when Realtime is connected. The
+  same request is the heartbeat.
+- **No scheduled job.** Whichever request first notices that a match is over settles it, under a row lock.
+- **Answers are locked in as they arrive** and can be added to but not changed. Otherwise the live score would tell a
+  player which guesses were right. Progress is checked against the clock too.
+- **Disconnections.** A dropped connection costs nothing: play goes on and the round is sent when it returns. After 30
+  seconds out of touch, an unfinished round is a forfeit. Reloading mid-match ends the round with the answers already
+  locked in, because the puzzle has been seen.
+- **Elo** uses K = 32. With three or four players it is the average over every pair. If everyone forfeits, nothing changes.
+- **What this does not stop.** Two accounts in one pair of hands can trade public wins. Private rooms are unrated, and
+  every match keeps its moves, but there is no detection of this yet.
 
 ## 5. Adaptive difficulty and Gemini
 
@@ -242,8 +277,13 @@ with completion time, so both count. It moves one level at most, and players can
 - [x] Explanations of wrong answers, summaries and recommendations, built in and from Gemini
 - [ ] Your Gemini key added, and `npm run test:gemini` passing
 
-**Phase 6: multiplayer**
-- [ ] Rooms, codes, invitations, matches, Elo, disconnections
+**Phase 6: multiplayer** (code done)
+- [x] Public and private rooms, codes, links and invitations
+- [x] Shared puzzles, countdown on one clock, live scores, results and history
+- [x] Elo ratings with a leaderboard, settled in the database
+- [x] Dropped connections, reloads, forfeits and abandoned rooms
+- [x] Installable app with offline play, and phone layouts with a tab bar
+- [ ] Migration `20261228000000_multiplayer.sql` applied to your project, and one real match played
 
 **Phase 7: release**
 - [ ] Content Security Policy, load and security review, CI, deployment

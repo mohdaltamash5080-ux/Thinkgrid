@@ -14,10 +14,12 @@ interface AuthFormProps {
   pending: string;
   /** True where the password is being chosen, false where it is being entered. */
   newPassword?: boolean;
+  /** Where to go afterwards. The server checks that it is on this site. */
+  next?: string;
   children?: ReactNode;
 }
 
-export function AuthForm({ action, fields, submit, pending, newPassword = false, children }: AuthFormProps) {
+export function AuthForm({ action, fields, submit, pending, newPassword = false, next, children }: AuthFormProps) {
   const [state, dispatch, busy] = useActionState(action, {});
   const form = useRef<HTMLFormElement>(null);
 
@@ -37,6 +39,7 @@ export function AuthForm({ action, fields, submit, pending, newPassword = false,
   return (
     // noValidate: the server's messages are clearer than the browser's, and identical everywhere.
     <form ref={form} action={dispatch} noValidate className="space-y-5">
+      {next && <input type="hidden" name="next" value={next} />}
       {state.error && (
         <p role="alert" className="rounded-control border border-danger p-3 text-[0.9375rem]">
           {state.error}

@@ -12,13 +12,16 @@ interface QuestionRoundProps {
   limitMs: number;
   noun: string;
   renderQuestion(index: number): ReactNode;
+  /** The question itself, when what comes before it can be long. Stays on screen with the answers. */
+  promptFor?(index: number): ReactNode;
   optionsFor(index: number): readonly ReactNode[];
   optionsClassName?: string;
   onFinish(moves: AnswerMoves): void;
+  onProgress?(moves: Partial<AnswerMoves>): void;
 }
 
 /** One multiple-choice question at a time, against a shared clock. */
-export function QuestionRound({ count, limitMs, noun, renderQuestion, optionsFor, optionsClassName, onFinish }: QuestionRoundProps) {
+export function QuestionRound({ count, limitMs, noun, renderQuestion, promptFor, optionsFor, optionsClassName, onFinish, onProgress }: QuestionRoundProps) {
   const [index, setIndex] = useState(0);
   const answers = useRef<(number | null)[]>([]);
   const elapsed = useStopwatch();
@@ -33,7 +36,10 @@ export function QuestionRound({ count, limitMs, noun, renderQuestion, optionsFor
     if (answers.current.length !== index) return;
     answers.current.push(choice);
     if (answers.current.length === count) finish(Math.min(limitMs, elapsed()));
-    else setIndex(answers.current.length);
+    else {
+      setIndex(answers.current.length);
+      onProgress?.({ answers: [...answers.current] });
+    }
   };
 
   return (
@@ -41,7 +47,9 @@ export function QuestionRound({ count, limitMs, noun, renderQuestion, optionsFor
       <Hud progress={`${noun} ${index + 1} of ${count}`} leftMs={leftMs} limitMs={limitMs} />
       <div key={index}>
         {renderQuestion(index)}
-        <div role="group" aria-label="Answers" className={cn("mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4", optionsClassName)}>
+        <div className={cn("mt-6", promptFor && "sticky bottom-0 -mx-2 border-t bg-background px-2 pt-4 pb-2 sm:static sm:mx-0 sm:border-0 sm:p-0")}>
+        {promptFor?.(index)}
+        <div role="group" aria-label="Answers" className={cn("grid grid-cols-2 gap-2 sm:grid-cols-4", optionsClassName)}>
           {optionsFor(index).map((option, i) => (
             <button
               key={i}
@@ -52,6 +60,7 @@ export function QuestionRound({ count, limitMs, noun, renderQuestion, optionsFor
               {option}
             </button>
           ))}
+        </div>
         </div>
       </div>
       <Button variant="ghost" className="mt-4 -ml-5" onClick={() => answer(null)}>

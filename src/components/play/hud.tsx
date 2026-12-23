@@ -7,7 +7,7 @@ export function Hud({ progress, leftMs, limitMs }: { progress: ReactNode; leftMs
   const timed = leftMs !== undefined && limitMs !== undefined;
   const low = timed && leftMs < Math.min(10_000, limitMs * 0.25);
   return (
-    <div className="mb-8">
+    <div className="mb-5 md:mb-8">
       <div className="flex items-baseline justify-between gap-4 text-[0.9375rem] tabular-nums">
         <p>{progress}</p>
         {timed && (

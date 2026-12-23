@@ -48,6 +48,12 @@ export async function getLeaderboard(game: GameId | null, period: "week" | "all"
   return toPlayers(data);
 }
 
+export async function getLadder(game: GameId | null): Promise<RankedPlayer[]> {
+  const { data, error } = await (await createUserClient()).rpc("get_ladder", { ...(game && { p_game: game }), p_limit: SHOWN });
+  if (error) throw new Error(`Could not read match ratings: ${error.message}`);
+  return toPlayers(data);
+}
+
 export async function getChallengeBoard(challengeId: string): Promise<RankedPlayer[]> {
   const { data, error } = await (await createUserClient()).rpc("get_challenge_board", { p_challenge: challengeId, p_limit: SHOWN });
   if (error) throw new Error(`Could not read the challenge ranking: ${error.message}`);

@@ -14,7 +14,7 @@ export const site = {
 export const navLinks = [
   { href: "#games", label: "Games" },
   { href: "#today", label: "Today's puzzle" },
-  { href: "#next", label: "What's next" },
+  { href: "#app", label: "Get the app" },
 ] as const;
 
 export const features = {
