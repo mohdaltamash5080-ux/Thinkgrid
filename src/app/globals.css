@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Two accents, each with one job, on every screen:
+ *   signal (cyan)    something the game is showing you
+ *   primary (violet) something you did or can do
+ */
+:root {
+  --background: #fafafa;
+  --surface: #ffffff;
+  --foreground: #09090b;
+  --muted-foreground: #52525b;
+  --border: #dcdce1;
+  --tile: #e8e8ec;
+  --tile-hover: #d6d6dc;
+  --primary: #6d28d9;
+  --primary-hover: #5b21b6;
+  --primary-foreground: #ffffff;
+  --signal: #0e7490;
+  --amber: #b45309;
+  --danger: #be123c;
+  /* Violet that stays readable as text. */
+  --primary-text: #6d28d9;
+  /* Chart series, checked for contrast and colour blindness on this background. */
+  --chart-1: #7c3aed;
+  --chart-2: #0891b2;
+  --chart-3: #b45309;
+  /* Stroop inks: easy to tell apart, and readable on this background. */
+  --ink-red: #c81e1e;
+  --ink-green: #15803d;
+  --ink-blue: #1d4ed8;
+  --ink-yellow: #a16207;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #09090b;
+  --surface: #111114;
+  --foreground: #f8fafc;
+  --muted-foreground: #a1a1aa;
+  --border: #27272a;
+  --tile: #1f1f24;
+  --tile-hover: #2e2e35;
+  --primary: #8b5cf6;
+  --primary-hover: #a07bf8;
+  --primary-foreground: #09090b;
+  --signal: #22d3ee;
+  --amber: #fbbf24;
+  --danger: #fb7185;
+  --primary-text: #b197fc;
+  --chart-1: #8b5cf6;
+  --chart-2: #0891b2;
+  --chart-3: #d97706;
+  --ink-red: #f05252;
+  --ink-green: #31c48d;
+  --ink-blue: #60a5fa;
+  --ink-yellow: #facc15;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-tile: var(--tile);
+  --color-tile-hover: var(--tile-hover);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-signal: var(--signal);
+  --color-amber: var(--amber);
+  --color-danger: var(--danger);
+  --color-primary-text: var(--primary-text);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-ink-red: var(--ink-red);
+  --color-ink-green: var(--ink-green);
+  --color-ink-blue: var(--ink-blue);
+  --color-ink-yellow: var(--ink-yellow);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --radius-tile: 6px;
+  --radius-control: 8px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Stripes, not just another colour, so a decoy does not depend on colour vision. */
+@utility decoy {
+  background: repeating-linear-gradient(45deg, var(--amber) 0 8px, var(--background) 8px 16px);
+}
