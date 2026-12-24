@@ -1,9 +1,14 @@
 version: 2
 updates:
+  # Major versions are left to a person: Next.js's lint rules lag behind new
+  # TypeScript and ESLint releases, and the Node types should match the server's Node.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
     groups:
       minor-and-patch:
         update-types: [minor, patch]
