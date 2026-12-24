@@ -4,12 +4,15 @@
 
 ![Memory Matrix being played on the landing page](docs/screenshots/memory-matrix.png)
 
-## Status
+**Play it: [thinkgrid-cyan.vercel.app](https://thinkgrid-cyan.vercel.app)**
 
-Phases 1 to 6 of 7 are built: all eight games, accounts, rounds that the server checks and saves, challenges,
-achievements, leaderboards, analytics, profiles, adaptive difficulty, optional Gemini features and live matches. It also
-installs as an app and plays offline.
-The [checklist](docs/ARCHITECTURE.md#7-checklist) tracks what is left.
+- **Eight games**, each dealt from a seed, with eight levels: Memory Matrix, Pattern IQ, Stroop Challenge, Mental Maths,
+  Sudoku, Dual N-Back, Logic Detective and Reaction Speed. Guests can play all of them.
+- **Scores the server works out for itself.** It deals the round, replays the moves and refuses impossible times.
+- **Live matches** for two to four players, with shared puzzles, live scores and Elo ratings.
+- **Progress:** XP, streaks, achievements, daily and weekly challenges, leaderboards and analytics.
+- **Levels that adapt** to recent rounds, and optional Gemini puzzles and explanations that are checked before anyone sees them.
+- **Installs as an app** and plays offline.
 
 | Library | Sudoku |
 | --- | --- |
@@ -204,6 +207,58 @@ Errors look like `{ "error": { "code": "closed", "message": "..." } }`:
 
 Room actions reply with the room as that player may see it, and the server's clock.
 
+## Security
+
+- **Scores** are written only by the server, after replaying the round. Seeds never reach the browser.
+- **Row Level Security** is on for every table, and column grants hide seeds and opponents' answers even from the API.
+- **Sessions** are in cookies that page scripts cannot read. Token signatures are checked on every request.
+- **Content Security Policy:** pages with player data run only scripts carrying that reply's nonce.
+- **Rate limits** cover sign-in, sign-up, emails, rounds, rooms, invitations and Gemini, counted in Postgres so they hold
+  across servers.
+- **Input** is checked with Zod for shape and size, then by the game engine for whether it fits the round.
+- **Builds stop** if a secret key is given a public name, or if only some of the Supabase variables are set.
+
+Known limits: one person with two accounts can trade rated wins, and a program that plays well at a human pace looks like
+a good player. Every round keeps its moves, so both can be looked into later.
+
+## Speed
+
+Measured on the production build with the largest content's paint time, on a simulated slow 4G phone with its processor
+slowed four times: 0.6 to 0.8 seconds on every main page, with a layout shift of 0.04 or less. A first visit downloads
+about 300 KB. With 10,000 players and 500,000 rounds in Postgres on a two-core machine, the slowest leaderboard takes 64 ms.
+
+## Deploy
+
+1. Import the repository at [vercel.com/new](https://vercel.com/new).
+2. Add the Supabase integration from Vercel's Marketplace and connect it to the project. It sets the variables this app
+   needs. Without it, set the ones in `.env.example` yourself. Leave `NEXT_PUBLIC_SITE_URL` out unless you use your own domain.
+3. Deploy. The build creates the tables in an empty database and applies new migrations from then on.
+4. In Supabase, under Authentication, URL Configuration, set the Site URL to your address and add
+   `https://<your address>/auth/callback**` as a redirect URL.
+5. Before inviting real players, connect an SMTP provider and leave email confirmation on.
+
+`vercel.json` runs server code in Mumbai. Change `regions` to wherever your database is. Supabase pauses free projects
+that go unused for about a week, and you can wake one from its dashboard.
+
+**Continuous integration.** `.github/workflows/ci.yml` runs every check and browser test on each push to `main` and on pull
+requests. It needs no secrets.
+
+## Decisions and hard parts
+
+- **Engines are pure functions of a seed.** One small number stands for a whole round, so the server can rebuild and
+  re-score it, everyone in a challenge or match gets the same puzzle, and a guest runs the same code in the browser.
+- **A live score can leak answers.** If a player could send a guess, see the score, then change it, they could try every
+  option. So answers in a match are locked in as they arrive.
+- **Realtime is a doorbell, not a source of truth.** Its messages only say "look again". Regular requests carry on
+  underneath, so a blocked socket makes a match slightly slower, not broken.
+- **No scheduled jobs.** The first request to notice that a match is over settles it, under a row lock, in one transaction.
+- **Gemini is never trusted.** Its logic puzzles must be solved by the same solver, with exactly one answer, or they are
+  thrown away. With no key, or a bad reply, the built-in version is what players see.
+- **Postgres reorders JSON.** It returns object keys in its own order, so comparing stored answers as text would have
+  called honest players cheats. The comparison ignores order.
+- **The leaderboard read every round ever played.** A load test with half a million rounds showed it, and a small table of
+  personal bests made it nine times faster.
+
 ## Design
 
 Two accents, each with one meaning everywhere: cyan is something the game shows you, violet is something you do. Tokens
@@ -211,5 +266,4 @@ are in `src/app/globals.css`. The light theme uses darker versions of both to ke
 
 ## More
 
-[Architecture, database design and roadmap](docs/ARCHITECTURE.md). A deployment guide will be
-added in Phase 7.
+[Architecture, database design and checklist](docs/ARCHITECTURE.md).

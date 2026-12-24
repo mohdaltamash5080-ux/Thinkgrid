@@ -257,6 +257,14 @@ describe("access", () => {
     }
   });
 
+  it("hides the ratings of private profiles from other players", async () => {
+    await db.exec(`insert into player_rankings (user_id, game_id, rating) values ('${ASHA}', 'stroop', 1300), ('${BEN}', 'stroop', 1100);
+      update profiles set is_public = false where id = '${ASHA}';`);
+    const seen = async (user: string) => (await as<{ rating: number }>("authenticated", user, "select rating from player_rankings order by rating")).map((r) => r.rating);
+    expect(await seen(BEN)).toEqual([1100]);
+    expect(await seen(ASHA)).toEqual([1100, 1300]);
+  });
+
   it("never shows an opponent's answers or the seed", async () => {
     await expect(as("authenticated", ASHA, "select progress from match_players")).rejects.toThrow(/permission denied/);
     await expect(as("authenticated", ASHA, "select seed from multiplayer_matches")).rejects.toThrow(/permission denied/);

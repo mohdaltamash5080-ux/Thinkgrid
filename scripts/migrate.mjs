@@ -10,6 +10,7 @@ const FOLDER = new URL("../supabase/migrations/", import.meta.url);
 
 /** What shows that each point was reached by hand, before this script kept a record. */
 const LANDMARKS = [
+  ["20261229000000_hardening.sql", "to_regclass('public.player_bests')"],
   ["20261228000000_multiplayer.sql", "to_regprocedure('public.sync_room(uuid, text)')"],
   ["20261227000000_adaptive_and_ai.sql", "to_regclass('public.ai_puzzles')"],
 ];

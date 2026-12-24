@@ -105,6 +105,7 @@ export async function leaveRoom(userId: string, code: string): Promise<RoomReply
 }
 
 export async function changeRoom(userId: string, code: string, gameId: LiveGameId, level: number): Promise<RoomReply> {
+  await limit(userId, "change-room", 120, 600);
   await ask("change the room", createAdminClient().rpc("change_room", { p_user: userId, p_code: code, p_game: gameId, p_level: level }));
   return changed(userId, code);
 }

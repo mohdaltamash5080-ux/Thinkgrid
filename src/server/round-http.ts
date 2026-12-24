@@ -27,7 +27,8 @@ const statuses: Record<RoundErrorCode, number> = {
 async function readBody<T extends z.ZodType>(request: Request, schema: T): Promise<z.output<T>> {
   // Requiring JSON means another site cannot send this from a plain form.
   const isJson = request.headers.get("content-type")?.startsWith("application/json");
-  const text = isJson ? await request.text() : "";
+  const small = Number(request.headers.get("content-length") ?? 0) <= MAX_BODY_BYTES;
+  const text = isJson && small ? await request.text() : "";
   let body: unknown;
   try {
     body = text.length <= MAX_BODY_BYTES ? JSON.parse(text) : undefined;

@@ -3,7 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
-import { supabaseConfig } from "@/lib/supabase/config";
+import { sessionCookies, supabaseConfig } from "@/lib/supabase/config";
 import type { Database } from "@/lib/supabase/database.types";
 
 function requireConfig() {
@@ -17,6 +17,7 @@ export async function createUserClient() {
   const { url, key } = requireConfig();
   const store = await cookies();
   return createServerClient<Database>(url, key, {
+    cookieOptions: sessionCookies,
     cookies: {
       getAll: () => store.getAll(),
       setAll(items) {

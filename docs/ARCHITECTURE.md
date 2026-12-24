@@ -149,6 +149,7 @@ erDiagram
   multiplayer_matches ||--o{ match_players : between
   game_sessions ||--o| match_players : "scored by"
   profiles ||--o{ player_rankings : "rated per game"
+  profiles ||--o{ player_bests : "best per game"
   profiles ||--o{ performance_history : "summarised daily"
 ```
 
@@ -255,7 +256,8 @@ with completion time, so both count. It moves one level at most, and players can
 - [x] Rate limits on every account form
 - [x] Environment variable validation before dev, build and start
 - [x] Dashboard on real data, with empty states for new players
-- [ ] Your Supabase project: migrations applied, keys set, one real sign-up and Google sign-in tried
+- [x] Supabase project connected, tables created, one real sign-up
+- [ ] Google sign-in set up (optional)
 
 **Phase 3: games** (done)
 - [x] Rounds API: start, submit, replay, score, plausibility checks
@@ -283,7 +285,12 @@ with completion time, so both count. It moves one level at most, and players can
 - [x] Elo ratings with a leaderboard, settled in the database
 - [x] Dropped connections, reloads, forfeits and abandoned rooms
 - [x] Installable app with offline play, and phone layouts with a tab bar
-- [ ] Migration `20261228000000_multiplayer.sql` applied to your project, and one real match played
+- [ ] One match between two real players on the live site
 
-**Phase 7: release**
-- [ ] Content Security Policy, load and security review, CI, deployment
+**Phase 7: release** (code done)
+- [x] Security review: content security policy, session cookies closed to scripts, private ratings hidden
+- [x] Load test on Postgres, and faster all-time leaderboards
+- [x] Page weight and paint times measured
+- [x] Sitemap, robots rules and a link preview image
+- [x] CI on GitHub, and database updates as part of each release
+- [ ] An email service connected, and email confirmation turned back on

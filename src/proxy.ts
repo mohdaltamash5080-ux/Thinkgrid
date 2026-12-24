@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
-import { supabaseConfig } from "@/lib/supabase/config";
+import { contentSecurityPolicy } from "@/lib/csp";
+import { sessionCookies, supabaseConfig } from "@/lib/supabase/config";
 
 const forGuests = ["/sign-in", "/sign-up", "/forgot-password"];
 /** Works signed in or out. Listed so that a session is renewed here, where it can be saved. */
@@ -15,11 +16,19 @@ export async function proxy(request: NextRequest) {
   const guestPage = forGuests.includes(pathname);
   const config = supabaseConfig();
 
+  // Pages rendered for this request get a nonce. Next.js finds it in the request's
+  // copy of the policy and puts it on every script it writes. Without accounts,
+  // most of these pages are prerendered, so they keep the policy from next.config.ts.
+  const rendered = config !== null && !pathname.startsWith("/api/") && pathname !== "/forgot-password";
+  const policy = rendered ? contentSecurityPolicy(crypto.randomUUID().replaceAll("-", "")) : null;
+  if (policy) request.headers.set("Content-Security-Policy", policy);
+
   let response = NextResponse.next({ request });
   let signedIn = false;
 
   if (config) {
     const supabase = createServerClient(config.url, config.key, {
+      cookieOptions: sessionCookies,
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll(items, headers) {
@@ -35,7 +44,10 @@ export async function proxy(request: NextRequest) {
     signedIn = Boolean(data?.claims);
   }
 
-  if (signedIn !== guestPage || forAnyone.test(pathname)) return response;
+  if (signedIn !== guestPage || forAnyone.test(pathname)) {
+    if (policy) response.headers.set("Content-Security-Policy", policy);
+    return response;
+  }
 
   const destination = request.nextUrl.clone();
   destination.pathname = signedIn ? "/dashboard" : "/sign-in";
