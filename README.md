@@ -77,6 +77,11 @@ Without a key, every feature uses the game's own puzzles, explanations and summa
 Gemini features need accounts, because the limits and saved results live in the database.
 [How its output is checked](docs/ARCHITECTURE.md#5-adaptive-difficulty-and-gemini).
 
+## Database updates
+
+New files in `supabase/migrations` are applied by `scripts/migrate.mjs` at the end of each production build on Vercel, in
+one transaction. If one fails, nothing changes and the release stops. Previews never touch the database.
+
 ## Install it as an app
 
 ThinkGrid is a progressive web app, so there is no app store or APK. Open the live site and use **Get the app** on the
